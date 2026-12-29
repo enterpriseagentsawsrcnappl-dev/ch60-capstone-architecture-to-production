@@ -1,7 +1,6 @@
 """Document store. MemoryStore for tests and demos; PostgresStore for the compose stack.
 
-One table, `records(kind, id, data jsonb)`, keeps the project small. The PRD data model is
-expressed as record kinds: account, article, ticket, message.
+One table, `records(kind, id, data jsonb)`, keeps the project small.
 """
 
 from __future__ import annotations

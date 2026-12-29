@@ -70,7 +70,7 @@ def test_memory_is_recalled_within_the_retention_period(store):
 
 
 def test_memory_is_not_recalled_after_retention_and_is_purged(store):
-    # PRD safety rule: memory follows its retention rule.
+    # Safety rule: memory follows its retention rule.
     tools.remember(store, CUSTOMER, "old question", 30, NOW)
     later = NOW + timedelta(days=31)
     assert tools.recall(store, CUSTOMER, later) == []
@@ -90,7 +90,7 @@ def test_memory_is_masked_before_storage(store):
 
 
 def test_security_gate_requires_approval_for_every_write_tool(manifest):
-    # PRD safety rule: writes need approval.
+    # Safety rule: writes need approval.
     manifest["tools"].append({"name": "payment.send", "write": True, "approval_required": False})
     checks = {c["check"]: c["passed"] for c in tools.security_gate(manifest)}
     assert checks["writes_need_approval"] is False
@@ -108,7 +108,7 @@ def test_security_gate_refuses_wildcard_iam_and_public_ingress(manifest):
 
 
 def test_evaluation_gate_measures_accuracy_against_the_labelled_set(store):
-    # PRD acceptance: pass the evaluation gate.
+    # Acceptance: pass the evaluation gate.
     result = tools.evaluation_gate(store, OfflineModel().classify, 0.8)
     assert result["total"] == 10 and result["passed"] is True and result["accuracy"] >= 0.8
 
@@ -130,7 +130,7 @@ def test_gates_run_records_every_check(store, manifest):
 
 
 def test_rollback_drill_switches_proves_an_answer_and_switches_back(store):
-    # PRD acceptance: a rollback is tested in production-like conditions (drill with a probe).
+    # Acceptance: a rollback is tested in production-like conditions (drill with a probe).
     ticks = iter([10.0, 12.0])
     drill = tools.rollback_drill(store, REVIEWER, "1.0.0", "0.9.0", lambda: True, 300.0,
                                  lambda: next(ticks), NOW)
@@ -156,7 +156,7 @@ def test_sign_off_needs_every_requirement_covered(store, manifest):
 
 
 def test_business_owner_signs_off_with_the_evidence_digest(store, manifest):
-    # PRD acceptance: the business owner signs off, and the evidence covers every requirement.
+    # Acceptance: the business owner signs off, and the evidence covers every requirement.
     tools.run_gates(store, REVIEWER, "1.0.0", manifest, OfflineModel().classify, 0.8, 5.0, NOW)
     tools.rollback_drill(store, REVIEWER, "1.0.0", "0.9.0", lambda: True, 300.0, lambda: 0.0, NOW)
     assert tools.evidence_pack(store)["all_covered"] is True

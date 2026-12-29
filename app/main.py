@@ -29,7 +29,7 @@ app = FastAPI(
     version="0.1.0",
     description="A supervisor with two specialists, guarded order and policy tools, an approval gate for refunds, "
                 "memory with a retention rule, release gates, a rollback drill, an evidence pack and business "
-                "sign-off. Synthetic data only. PRD: PRD-CH60-CAPSTONE-ARCHITECTURE-TO-PRODUCTION.",
+                "sign-off. Synthetic data only.",
 )
 
 STATUS_FOR_CODE = {"unauthenticated": 401, "forbidden": 403, "not_found": 404, "conflict": 409, "invalid": 422}

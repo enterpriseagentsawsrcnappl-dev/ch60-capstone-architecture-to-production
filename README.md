@@ -6,9 +6,67 @@ security, evaluation and cost gates and a rollback drill (ch58), and a monthly o
 service is a LangGraph supervisor with two specialists, guarded tools, memory with a retention rule, and a
 human approval gate. It also has a release path that ends in an evidence pack and a business owner's sign-off.
 
-PRD: [PRD-CH60-CAPSTONE-ARCHITECTURE-TO-PRODUCTION](../../PRDs/PRD-CH60-CAPSTONE-ARCHITECTURE-TO-PRODUCTION.md)
-
 All data is synthetic.
+
+## Architecture and flow diagrams
+
+Components ([full diagram](docs/architecture.md)):
+
+```mermaid
+flowchart LR
+    API["app/main.py FastAPI"] --> Agent["app/agent.py CapstoneAgent"]
+    MCP["app/mcp_server.py FastMCP"] --> Agent
+    Agent --> Tools["app/tools.py guarded tools and gates"]
+    Tools --> Store["app/store.py"]
+```
+
+Request flow for one customer message ([full diagram](docs/request-flow.md)):
+
+```mermaid
+sequenceDiagram
+    participant Customer
+    participant API
+    participant Agent
+    participant Tools
+    Customer->>API: POST /v1/conversations/messages
+    API->>Agent: handle
+    Agent->>Tools: route to a specialist, remember with retention
+    Agent-->>API: TurnResult
+    API-->>Customer: 200 answer
+```
+
+Supervisor graph and refund approval states ([full diagram](docs/agentic-flow.md)):
+
+```mermaid
+stateDiagram-v2
+    [*] --> LoadMemory
+    LoadMemory --> Supervisor
+    Supervisor --> OrderStatus : order_status
+    Supervisor --> Policy : policy_question
+    Supervisor --> RefundGate : refund_request
+    Supervisor --> Handoff : other
+    OrderStatus --> Respond
+    Policy --> Respond
+    RefundGate --> Respond
+    RefundGate --> PendingApproval : approval record
+    PendingApproval --> Approved : support lead approves
+    PendingApproval --> Rejected : support lead rejects
+    Handoff --> Respond
+    Respond --> [*]
+```
+
+MCP tool invocations and role checks ([full diagram](docs/mcp-agent-invocations.md)):
+
+```mermaid
+sequenceDiagram
+    participant Client as "MCP client"
+    participant MCP as "app/mcp_server.py"
+    participant Tools as "app/tools.py"
+    Client->>MCP: refund.request principal_id order_id amount reason
+    MCP->>Tools: open_refund_request, approval pending only
+    Client->>MCP: approval.decide principal_id approval_id decision note
+    MCP->>Tools: decide_approval, support_lead only
+```
 
 ## Architecture
 
@@ -94,7 +152,7 @@ pytest -q tests/unit --cov=app --cov-report=term
 Measured: **49 tests passed**, total line coverage **94%** of `app/`. The PostgresStore class and the Bedrock
 adapter are excluded with `# pragma: no cover`.
 
-PRD criteria as tests: `test_evaluation_gate_measures_accuracy_against_the_labelled_set` (evaluation gate),
+Acceptance criteria as tests: `test_evaluation_gate_measures_accuracy_against_the_labelled_set` (evaluation gate),
 `test_rollback_drill_switches_proves_an_answer_and_switches_back` (rollback path),
 `test_business_owner_signs_off_with_the_evidence_digest` (sign-off with every requirement covered),
 `test_evidence_pack_is_incomplete_until_gates_and_drill_exist`. Safety rules: a customer sees only their own
@@ -113,7 +171,7 @@ business owner was recorded (200); `/openapi.json` listed 13 paths.
 
 ## Not exercised
 
-- AWS services named in the PRD are not called: Amazon Bedrock AgentCore (runtime, gateway, memory, identity),
+- AWS services named in the design are not called: Amazon Bedrock AgentCore (runtime, gateway, memory, identity),
   AWS Step Functions (the approval is a record, not a task token), Amazon Cognito (the principal is a header
   from the gateway), Amazon DynamoDB (Postgres or memory is used) and AWS CodePipeline. CloudWatch is not wired.
 - Amazon Bedrock (`BedrockModel`) classifies the route only when `CAPSTONE_MODEL_PROVIDER=bedrock` and AWS
